@@ -31,6 +31,18 @@ class TestQuickInputButtons implements vscode.QuickInputButtons {
   };
 }
 
+class TestMarkdownString {
+  constructor(readonly value = '') {}
+}
+
+class TestLanguageModelTextPart {
+  constructor(readonly value: string) {}
+}
+
+class TestLanguageModelToolResult {
+  constructor(readonly content: unknown[]) {}
+}
+
 enum UIKind {
   Desktop = 1,
   Web = 2,
@@ -199,15 +211,19 @@ export interface VsCodeStub {
   FileChangeType: typeof vscode.FileChangeType;
   ProgressLocation: typeof ProgressLocation;
   QuickInputButtons: typeof TestQuickInputButtons;
+  LanguageModelTextPart: typeof vscode.LanguageModelTextPart;
+  LanguageModelToolResult: typeof vscode.LanguageModelToolResult;
+  MarkdownString: typeof vscode.MarkdownString;
   extensions: {
     getExtension: sinon.SinonStubbedMember<
       typeof vscode.extensions.getExtension
     >;
   };
   authentication: {
-    // eslint-disable-next-line @/max-len
+    /* eslint-disable @/max-len */
     registerAuthenticationProvider: typeof vscode.authentication.registerAuthenticationProvider;
     getSession: typeof vscode.authentication.getSession;
+    /* eslint-enable @/max-len */
   };
   version: string;
 }
@@ -334,6 +350,14 @@ export function newVsCodeStub(): VsCodeStub {
     FileChangeType: FileChangeType,
     ProgressLocation: ProgressLocation,
     QuickInputButtons: TestQuickInputButtons,
+    /* eslint-disable @/max-len */
+    LanguageModelTextPart:
+      TestLanguageModelTextPart as unknown as typeof vscode.LanguageModelTextPart,
+    LanguageModelToolResult:
+      TestLanguageModelToolResult as unknown as typeof vscode.LanguageModelToolResult,
+    MarkdownString:
+      TestMarkdownString as unknown as typeof vscode.MarkdownString,
+    /* eslint-enable @/max-len */
     extensions: {
       getExtension: sinon.stub(),
     },

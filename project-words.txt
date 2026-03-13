@@ -39,3 +39,6 @@ vscode
 vsdiag
 vulnz
 xssi
+headlessly
+ename
+evalue

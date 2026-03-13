@@ -42,7 +42,9 @@ import { ExperimentStateProvider } from './colab/experiment-state';
 import { ServerKeepAliveController } from './colab/keep-alive';
 import { ResourceTreeProvider } from './colab/resource-monitor/resource-tree';
 import { ServerPicker } from './colab/server-picker';
+import { registerLanguageModelTools } from './colab/tools/registry';
 import { CONFIG } from './colab-config';
+
 import { initializeLogger, log } from './common/logging';
 import { Toggleable } from './common/toggleable';
 import { getPackageInfo } from './config/package-info';
@@ -177,6 +179,14 @@ async function activateInternal(context: vscode.ExtensionContext) {
     { treeDataProvider: serverResourceTreeView },
   );
 
+  const disposeLmTools = registerLanguageModelTools(
+    context,
+    colabClient,
+    assignmentManager,
+    jupyterConnections,
+    jupyter.exports,
+  );
+
   context.subscriptions.push(
     logging,
     uriHandler,
@@ -190,6 +200,7 @@ async function activateInternal(context: vscode.ExtensionContext) {
     disposeFs,
     disposeContentTreeView,
     disposeResourceTreeView,
+    disposeLmTools,
     connections,
     keepServersAlive,
     ...consumptionMonitor.disposables,
