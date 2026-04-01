@@ -816,21 +816,50 @@ function colabProxyFetch(
   token: string,
 ): (info: RequestInfo, init?: RequestInit) => Promise<Response> {
   return async (info: RequestInfo, init?: RequestInit) => {
+    const url = isRequest(info) ? info.url : info;
+    const method = init?.method ?? (isRequest(info) ? info.method : 'GET');
+
+    // Merge headers from both info and init.
+    const headers = new Headers();
     if (isRequest(info)) {
-      // Ensure compatibility with `node-fetch`
-      info = new Request(info.url, info);
+      info.headers.forEach((value, key) => {
+        headers.append(key, value);
+      });
+    }
+    if (init?.headers) {
+      new Headers(init.headers).forEach((value, key) => {
+        headers.set(key, value); // Override request headers
+      });
     }
 
-    init ??= {};
-    const headers = new Headers(init.headers);
-    headers.append(COLAB_RUNTIME_PROXY_TOKEN_HEADER.key, token);
-    headers.append(
-      COLAB_CLIENT_AGENT_HEADER.key,
-      COLAB_CLIENT_AGENT_HEADER.value,
-    );
-    init.headers = headers;
+    headers.set(COLAB_RUNTIME_PROXY_TOKEN_HEADER.key, token);
+    headers.set(COLAB_CLIENT_AGENT_HEADER.key, COLAB_CLIENT_AGENT_HEADER.value);
 
-    return fetch(info, init);
+    const mergedInit: RequestInit = { ...init, method, headers };
+
+    // Extract the body from whichever object has it.
+    // If it's a POST/PUT, the body must be preserved.
+    // node-fetch cannot have a body for GET or HEAD requests.
+    let body = init?.body ?? (isRequest(info) ? info.body : undefined);
+
+    // If we're passing a native DOM Request's body (a ReadableStream) to
+    // node-fetch, node-fetch will stringify it as "[object ReadableStream]"
+    // and corrupt the request. We must extract the binary buffer if the
+    // body hasn't been consumed yet.
+    if (
+      body !== undefined &&
+      isRequest(info) &&
+      !info.bodyUsed &&
+      typeof info.arrayBuffer === 'function'
+    ) {
+      body = await info.arrayBuffer();
+    }
+
+    if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
+      mergedInit.body = body;
+    }
+
+    return fetch(url, mergedInit);
   };
 }
 
