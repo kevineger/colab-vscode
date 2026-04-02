@@ -7,6 +7,7 @@ import type vscode from 'vscode';
 import { traceMethod } from '../../common/logging/decorators';
 import { AssignmentManager } from '../../jupyter/assignments';
 import { JupyterConnectionManager } from '../../jupyter/contents/sessions';
+import { readFileOperation } from '../operations/file-operations';
 import { ColabLanguageModelTool } from './base';
 
 /**
@@ -59,17 +60,14 @@ export class ReadFileTool extends ColabLanguageModelTool<ReadFileParams> {
       throw new Error('No assigned Colab runtime found.');
     }
 
-    const contentsApi = await this.jupyterConnections.getOrCreate(
+    const content = await readFileOperation(
+      this.jupyterConnections,
       server.endpoint,
+      path,
     );
-    const content = await contentsApi.get({ path, content: 1 });
-
-    if (content.type !== 'file' && content.type !== 'notebook') {
-      throw new Error(`Path '${path}' is not a file (type: ${content.type})`);
-    }
 
     return new this.vs.LanguageModelToolResult([
-      new this.vs.LanguageModelTextPart(content.content as string),
+      new this.vs.LanguageModelTextPart(content),
     ]);
   }
 

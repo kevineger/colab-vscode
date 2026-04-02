@@ -19,14 +19,6 @@ export function buildTimestampLevelPrefix(level: ActionableLogLevel): string {
   return `[${timestamp}] [${levelStr}]`;
 }
 
-const LOG_LEVEL_STRING_MAP: Record<ActionableLogLevel, string> = {
-  [LogLevel.Trace]: 'Trace',
-  [LogLevel.Debug]: 'Debug',
-  [LogLevel.Info]: 'Info',
-  [LogLevel.Warning]: 'Warning',
-  [LogLevel.Error]: 'Error',
-};
-
 /**
  * Gets the string representation for a {@link LogLevel}.
  *
@@ -34,5 +26,12 @@ const LOG_LEVEL_STRING_MAP: Record<ActionableLogLevel, string> = {
  * @returns The string representation of the log level, e.g. "Warning".
  */
 function getLogLevelString(level: ActionableLogLevel): string {
+  const LOG_LEVEL_STRING_MAP: Record<ActionableLogLevel, string> = {
+    [LogLevel.Trace]: 'Trace',
+    [LogLevel.Debug]: 'Debug',
+    [LogLevel.Info]: 'Info',
+    [LogLevel.Warning]: 'Warning',
+    [LogLevel.Error]: 'Error',
+  };
   return LOG_LEVEL_STRING_MAP[level];
 }

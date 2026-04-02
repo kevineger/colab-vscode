@@ -16,6 +16,9 @@
   },
   "qna": "https://github.com/googlecolab/colab-vscode/discussions",
   "type": "commonjs",
+  "workspaces": [
+    "async-subagent"
+  ],
   "engines": {
     "vscode": "^1.99.3"
   },

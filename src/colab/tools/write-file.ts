@@ -7,6 +7,7 @@ import type vscode from 'vscode';
 import { traceMethod } from '../../common/logging/decorators';
 import { AssignmentManager } from '../../jupyter/assignments';
 import { JupyterConnectionManager } from '../../jupyter/contents/sessions';
+import { writeFileOperation } from '../operations/file-operations';
 import { ColabLanguageModelTool } from './base';
 
 /**
@@ -63,17 +64,12 @@ export class WriteFileTool extends ColabLanguageModelTool<WriteFileParams> {
       throw new Error('No assigned Colab runtime found.');
     }
 
-    const contentsApi = await this.jupyterConnections.getOrCreate(
+    await writeFileOperation(
+      this.jupyterConnections,
       server.endpoint,
-    );
-    await contentsApi.save({
       path,
-      model: {
-        content,
-        type: 'file',
-        format: 'text',
-      },
-    });
+      content,
+    );
 
     return new this.vs.LanguageModelToolResult([
       new this.vs.LanguageModelTextPart(`Successfully wrote file: ${path}`),

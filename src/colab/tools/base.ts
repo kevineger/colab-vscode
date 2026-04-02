@@ -10,6 +10,8 @@ import type vscode from 'vscode';
  * Base class for Colab language model tools.
  */
 
+/* eslint-disable jsdoc/check-tag-names */
+
 /**
  * A base class for language model tools that interact with Colab. Provides
  * common functionality such as user consent handling.
@@ -41,8 +43,10 @@ export abstract class ColabLanguageModelTool<T extends object>
   /**
    * Prepares the invocation, including user consent if required.
    *
-   * @param options - The invocation preparation options, including input parameters.
+   * @param options - The invocation preparation options, including input
+   * parameters.
    * @param _token - An unused cancellation token.
+   * @returns A prepared invocation result with optional confirmation messages.
    */
   prepareInvocation(
     options: vscode.LanguageModelToolInvocationPrepareOptions<T>,
