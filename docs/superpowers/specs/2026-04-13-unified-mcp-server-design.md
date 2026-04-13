@@ -103,7 +103,7 @@ When launched via `npx @googlecolab/mcp`, the server checks for `COLAB_ACCESS_TO
 `ColabClient.create()` requires `colabDomain` and `colabGapiDomain` URLs. The MCP server reads these from environment variables with production defaults:
 
 - `COLAB_DOMAIN` (default: `https://colab.research.google.com`)
-- `COLAB_GAPI_DOMAIN` (default: `https://colab.research.google.com`)
+- `COLAB_GAPI_DOMAIN` (default: `https://colab.pa.googleapis.com`)
 
 The VS Code extension passes these via the `env` property alongside `COLAB_ACCESS_TOKEN`. This also enables local development against staging backends.
 
