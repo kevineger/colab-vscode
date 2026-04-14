@@ -358,96 +358,6 @@
     },
     "languageModelTools": [
       {
-        "name": "colab_assign_server",
-        "displayName": "Assign Colab Server",
-        "modelDescription": "Provisions a new Colab VM.",
-        "toolReferenceName": "assignColabServer",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "variant": {
-              "type": "string",
-              "enum": [
-                "CPU",
-                "GPU",
-                "TPU"
-              ],
-              "description": "The runtime variant."
-            },
-            "accelerator": {
-              "type": "string",
-              "description": "Accelerator type (e.g., CPU, T4, V100, A100, TPU)."
-            },
-            "shape": {
-              "type": "string",
-              "enum": [
-                "standard",
-                "high-mem"
-              ],
-              "description": "Machine shape."
-            },
-            "version": {
-              "type": "string",
-              "description": "Server version label."
-            },
-            "alias": {
-              "type": "string",
-              "description": "A friendly name for the server."
-            }
-          }
-        }
-      },
-      {
-        "name": "colab_unassign_server",
-        "displayName": "Unassign Colab Server",
-        "modelDescription": "Terminations the specified Colab VM.",
-        "toolReferenceName": "unassignColabServer",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "endpoint": {
-              "type": "string",
-              "description": "The endpoint of the server to unassign."
-            }
-          },
-          "required": [
-            "endpoint"
-          ]
-        }
-      },
-      {
-        "name": "colab_server_status",
-        "displayName": "Colab Server Status",
-        "modelDescription": "Retrieves the current hardware status, RAM/Disk usage, and quota.",
-        "toolReferenceName": "colabServerStatus",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {}
-        }
-      },
-      {
-        "name": "colab_execute_headless",
-        "displayName": "Execute Code (Headless)",
-        "modelDescription": "Runs Python code in a background kernel on the assigned Colab VM.",
-        "toolReferenceName": "executeColabServerHeadless",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "description": "The Python code to execute."
-            }
-          },
-          "required": [
-            "code"
-          ]
-        }
-      },
-      {
         "name": "colab_execute_notebook",
         "displayName": "Execute Code (Notebook)",
         "modelDescription": "Runs Python code in the active VS Code notebook editor.",
@@ -465,87 +375,12 @@
             "code"
           ]
         }
-      },
+      }
+    ],
+    "mcpServerDefinitionProviders": [
       {
-        "name": "colab_terminal_execution",
-        "displayName": "Execute Terminal Command",
-        "modelDescription": "Executes a bash command in the terminal on the assigned Colab VM.",
-        "toolReferenceName": "executeColabServerCommand",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "command": {
-              "type": "string",
-              "description": "The bash command to execute."
-            }
-          },
-          "required": [
-            "command"
-          ]
-        }
-      },
-      {
-        "name": "colab_read_file",
-        "displayName": "Read File from Colab",
-        "modelDescription": "Reads a file from the assigned Colab VM.",
-        "toolReferenceName": "readColabServerFile",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "path": {
-              "type": "string",
-              "description": "The path to the file on the Colab VM."
-            }
-          },
-          "required": [
-            "path"
-          ]
-        }
-      },
-      {
-        "name": "colab_write_file",
-        "displayName": "Write File to Colab",
-        "modelDescription": "Writes a file to the assigned Colab VM.",
-        "toolReferenceName": "writeColabServerFile",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "path": {
-              "type": "string",
-              "description": "The path where the file should be written."
-            },
-            "content": {
-              "type": "string",
-              "description": "The content to write to the file."
-            }
-          },
-          "required": [
-            "path",
-            "content"
-          ]
-        }
-      },
-      {
-        "name": "colab_list_directory",
-        "displayName": "List Directory on Colab",
-        "modelDescription": "Lists the contents of a directory on the assigned Colab VM.",
-        "toolReferenceName": "listColabServerDirectory",
-        "canBeReferencedInPrompt": true,
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "path": {
-              "type": "string",
-              "description": "The path to the directory."
-            }
-          },
-          "required": [
-            "path"
-          ]
-        }
+        "id": "colabMcp",
+        "label": "Google Colab"
       }
     ]
   },

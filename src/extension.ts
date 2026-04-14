@@ -188,13 +188,7 @@ async function activateInternal(context: vscode.ExtensionContext) {
     { treeDataProvider: serverResourceTreeView },
   );
 
-  const disposeLmTools = registerLanguageModelTools(
-    context,
-    colabClient,
-    assignmentManager,
-    jupyterConnections,
-    jupyter.exports,
-  );
+  const disposeLmTools = registerLanguageModelTools(context, jupyter.exports);
 
   context.subscriptions.push(
     logging,

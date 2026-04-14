@@ -6,91 +6,62 @@
 
 import { Jupyter } from '@vscode/jupyter-extension';
 import vscode from 'vscode';
-import { AssignmentManager } from '../../jupyter/assignments';
-import { JupyterConnectionManager } from '../../jupyter/contents/sessions';
-import { ColabClient } from '../client';
-import { AssignServerTool as AssignServerTool } from './assign-runtime';
-import { ExecuteHeadlessTool } from './execute-headless';
+import { GoogleAuthProvider } from '../../auth/auth-provider';
+import { REQUIRED_SCOPES } from '../../auth/scopes';
 import { ExecuteNotebookTool } from './execute-notebook';
-import { ListDirectoryTool } from './list-directory';
-import { ReadFileTool } from './read-file';
-import { StatusTool } from './status';
-import { TtyTool } from './tty';
-import { UnassignRuntimeTool as UnassignServerTool } from './unassign-runtime';
-import { WriteFileTool } from './write-file';
 
 /**
- * Registers all Colab language model tools.
+ * Registers the Colab language model tools and the MCP server provider.
  *
- * @param _context - The extension context.
- * @param colabClient - The Colab client.
- * @param assignmentManager - The assignment manager.
- * @param jupyterConnections - The Jupyter connection manager.
+ * The execute-notebook tool is registered as a VS Code LanguageModelTool
+ * because it requires direct access to the VS Code notebook editor and
+ * Jupyter kernel APIs. All other tools are served via a standalone MCP server
+ * whose lifecycle is managed through the MCP server definition provider.
+ *
+ * @param context - The extension context.
  * @param jupyter - The Jupyter extension API.
- * @returns A disposable that removes all tool registrations when disposed.
+ * @returns A disposable that removes all registrations when disposed.
  */
 export function registerLanguageModelTools(
-  _context: vscode.ExtensionContext,
-  colabClient: ColabClient,
-  assignmentManager: AssignmentManager,
-  jupyterConnections: JupyterConnectionManager,
+  context: vscode.ExtensionContext,
   jupyter: Jupyter,
 ): vscode.Disposable {
   const disposables: vscode.Disposable[] = [];
 
   disposables.push(
     vscode.lm.registerTool(
-      'colab_assign_server',
-      new AssignServerTool(vscode, assignmentManager),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_unassign_server',
-      new UnassignServerTool(vscode, assignmentManager),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_server_status',
-      new StatusTool(vscode, colabClient, assignmentManager),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_execute_headless',
-      new ExecuteHeadlessTool(vscode, assignmentManager),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
       'colab_execute_notebook',
       new ExecuteNotebookTool(vscode, jupyter),
     ),
   );
+
+  const changeEmitter = new vscode.EventEmitter<void>();
+  disposables.push(changeEmitter);
+
   disposables.push(
-    vscode.lm.registerTool(
-      'colab_terminal_execution',
-      new TtyTool(vscode, assignmentManager),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_read_file',
-      new ReadFileTool(vscode, assignmentManager, jupyterConnections),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_write_file',
-      new WriteFileTool(vscode, assignmentManager, jupyterConnections),
-    ),
-  );
-  disposables.push(
-    vscode.lm.registerTool(
-      'colab_list_directory',
-      new ListDirectoryTool(vscode, assignmentManager, jupyterConnections),
-    ),
+    vscode.lm.registerMcpServerDefinitionProvider('colabMcp', {
+      onDidChangeMcpServerDefinitions: changeEmitter.event,
+      provideMcpServerDefinitions: () => [
+        new vscode.McpStdioServerDefinition(
+          'Google Colab',
+          'node',
+          [context.asAbsolutePath('out/mcp-server.js')],
+          {},
+        ),
+      ],
+      resolveMcpServerDefinition: async (
+        server: vscode.McpServerDefinition,
+      ) => {
+        const session = await GoogleAuthProvider.getOrCreateSession(
+          vscode,
+          REQUIRED_SCOPES,
+        );
+        if (server instanceof vscode.McpStdioServerDefinition) {
+          server.env = { COLAB_ACCESS_TOKEN: session.accessToken };
+        }
+        return server;
+      },
+    }),
   );
 
   return vscode.Disposable.from(...disposables);
