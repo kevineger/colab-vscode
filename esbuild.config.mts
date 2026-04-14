@@ -93,6 +93,16 @@ const extensionOptions: esbuild.BuildOptions = {
   metafile: !isWatch,
 };
 
+// Options specific to the MCP server build
+const mcpServerOptions: esbuild.BuildOptions = {
+  ...baseOptions,
+  entryPoints: ['src/mcp/server.ts'],
+  outfile: 'out/mcp-server.js',
+  external: [], // Fully self-contained, no externals.
+  plugins: [buildReporter('MCP Server')],
+  metafile: !isWatch,
+};
+
 /**
  * Ensures the `src/colab-config.ts` file exists before building.
  * Throws an error if the file is not found.
@@ -184,7 +194,7 @@ async function main(): Promise<void> {
             'src/test/e2e/mocharc.ts',
           ]),
         ]
-      : [extensionOptions];
+      : [extensionOptions, mcpServerOptions];
 
     // Execute builds
     for (const opts of options) {

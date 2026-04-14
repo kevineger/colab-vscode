@@ -627,6 +627,7 @@
   },
   "dependencies": {
     "@jupyterlab/services": "^7.5.3",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "glob": "^11.1.0",
     "google-auth-library": "^9.15.0",
     "node-fetch": "^2.6.7",
