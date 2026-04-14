@@ -258,6 +258,91 @@ All new code runs through:
 
 `@jupyterlab/services`, `google-auth-library`, `node-fetch`, `zod`, `uuid`
 
+## Usage
+
+### Direct stdio (quick sanity check)
+
+Pipe JSON-RPC messages to the bundled server. Useful for verifying the server works without configuring an MCP client:
+
+```bash
+export COLAB_ACCESS_TOKEN='YOUR_ACCESS_TOKEN'
+
+# List available tools
+printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}\n{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' \
+  | node out/mcp-server.js 2>/dev/null
+
+# Call a tool
+printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}\n{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"colab_server_status","arguments":{}}}\n' \
+  | node out/mcp-server.js 2>/dev/null
+```
+
+### OpenCode
+
+Add to `opencode.json`:
+
+```json
+{
+  "mcpServers": {
+    "colab": {
+      "command": "node",
+      "args": ["/absolute/path/to/out/mcp-server.js"],
+      "env": {
+        "COLAB_ACCESS_TOKEN": "YOUR_ACCESS_TOKEN"
+      }
+    }
+  }
+}
+```
+
+Restart OpenCode and the Colab tools appear alongside other tools.
+
+### Claude Desktop
+
+Add to `~/.config/claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "colab": {
+      "command": "node",
+      "args": ["/absolute/path/to/out/mcp-server.js"],
+      "env": {
+        "COLAB_ACCESS_TOKEN": "YOUR_ACCESS_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### Cursor / Windsurf / any MCP-compatible editor
+
+These editors support MCP server configuration in their settings. The pattern is the same: `command: "node"`, `args: ["path/to/out/mcp-server.js"]`, `env: { COLAB_ACCESS_TOKEN }`.
+
+### With Application Default Credentials (no token)
+
+Instead of managing tokens, use ADC:
+
+```bash
+gcloud auth application-default login \
+  --scopes="https://www.googleapis.com/auth/userinfo.profile,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/drive.colab"
+```
+
+Then omit the `COLAB_ACCESS_TOKEN` env var entirely. The server falls back to ADC automatically. This is the recommended approach for local development.
+
+### VS Code
+
+The extension registers the MCP server automatically via `McpServerDefinitionProvider`. After building (`npm run build:extension`), launch the Extension Development Host (`F5`), open a notebook, sign in with Google, and the 8 Colab tools appear in agent mode. The VS Code-only `Execute Code (Notebook)` tool is also available.
+
+### Future: OpenCode Plugin
+
+The MCP server could be distributed as part of a broader Colab OpenCode plugin (similar to how [superpowers](https://github.com/obra/superpowers) ships skills + system prompt injection). The plugin would bundle:
+
+1. **The MCP server** — auto-registered via the plugin's `config` hook
+2. **Agent Skills** — Colab-specific skills for workflows like Visual Companion, Interactive Scratchpad, Async Subagent
+3. **System prompt context** — instructions for effective Colab tool usage
+
+This keeps the MCP server as a standalone package (`@googlecolab/mcp`) for general use, while the plugin provides a richer, opinionated experience for OpenCode users. The plugin is a composition layer, not a replacement.
+
 ## Trade-offs
 
 | Decision                             | Trade-off                                                                                                            |
