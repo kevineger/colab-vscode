@@ -13,8 +13,6 @@ import type vscode from 'vscode';
 /**
  * A base class for language model tools that interact with Colab. Provides
  * common functionality such as user consent handling.
- *
- * @typeParam T - The type of the tool's input parameters.
  */
 export abstract class ColabLanguageModelTool<T extends object>
   implements vscode.LanguageModelTool<T>
@@ -41,8 +39,9 @@ export abstract class ColabLanguageModelTool<T extends object>
   /**
    * Prepares the invocation, including user consent if required.
    *
-   * @param options - The invocation preparation options, including input parameters.
+   * @param options - The invocation preparation options.
    * @param _token - An unused cancellation token.
+   * @returns The prepared tool invocation, or undefined.
    */
   prepareInvocation(
     options: vscode.LanguageModelToolInvocationPrepareOptions<T>,

@@ -1,0 +1,18 @@
+{
+  "name": "@googlecolab/mcp",
+  "version": "0.7.5",
+  "description": "MCP server for Google Colab — provision VMs, execute code, manage files.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/googlecolab/colab-vscode"
+  },
+  "bin": {
+    "colab-mcp": "./mcp-server.js"
+  },
+  "files": ["mcp-server.js"],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["mcp", "colab", "google", "jupyter", "gpu", "machine-learning"]
+}
