@@ -8,8 +8,14 @@ import { ColabClient } from '../../colab/client';
 
 /**
  * The result type for all MCP tool handlers.
+ *
+ * The index signature is required for compatibility with the MCP
+ * SDK's `CallToolResult` type, which is inferred from a Zod schema
+ * and includes `[x: string]: unknown`.
  */
 export interface ToolResult {
+  /** Allow additional properties for MCP SDK compatibility. */
+  [key: string]: unknown;
   /** The content parts returned by the tool. */
   content: { type: 'text'; text: string }[];
 }

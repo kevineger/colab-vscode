@@ -112,11 +112,7 @@ export async function handleTerminalExecution(
 
     const timeoutId = setTimeout(() => {
       cleanup();
-      reject(
-        new Error(
-          `Command timed out after ${TIMEOUT_MS.toString()}ms`,
-        ),
-      );
+      reject(new Error(`Command timed out after ${TIMEOUT_MS.toString()}ms`));
     }, TIMEOUT_MS);
 
     function cleanup() {
