@@ -6,6 +6,7 @@
     "eslint.config.mts",
     ".vscode-test.mjs"
   ],
+  "exclude": ["src/mcp-app/**/*"],
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",

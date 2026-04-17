@@ -21,6 +21,13 @@
         "kind": "build",
         "isDefault": true
       }
+    },
+    {
+      "label": "Build MCP Server",
+      "type": "shell",
+      "command": "npm run build:mcp-app && npm run build:extension",
+      "group": "build",
+      "problemMatcher": []
     }
   ]
 }

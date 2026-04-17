@@ -93,13 +93,37 @@ const extensionOptions: esbuild.BuildOptions = {
   metafile: !isWatch,
 };
 
+/**
+ * Creates an esbuild plugin that copies the MCP App Vite build output
+ * (`src/mcp-app/dist/`) into `out/mcp-app/` after the MCP server bundle
+ * finishes.
+ *
+ * @returns An esbuild plugin object.
+ */
+function mcpAppCopyPlugin(): esbuild.Plugin {
+  return {
+    name: 'mcp-app-copy',
+    setup(build: esbuild.PluginBuild) {
+      build.onEnd((result: esbuild.BuildResult) => {
+        if (result.errors.length > 0) return;
+        const src = path.resolve('src/mcp-app/dist');
+        const dest = path.resolve('out/mcp-app');
+        if (existsSync(src)) {
+          cpSync(src, dest, { recursive: true });
+          console.log('📋 Copied MCP App UI to out/mcp-app/');
+        }
+      });
+    },
+  };
+}
+
 // Options specific to the MCP server build
 const mcpServerOptions: esbuild.BuildOptions = {
   ...baseOptions,
   entryPoints: ['src/mcp/server.ts'],
   outfile: 'out/mcp-server.js',
   external: [], // Fully self-contained, no externals.
-  plugins: [buildReporter('MCP Server')],
+  plugins: [mcpAppCopyPlugin(), buildReporter('MCP Server')],
   metafile: !isWatch,
 };
 

@@ -390,6 +390,8 @@
     "generate:config": "tsx ./scripts/generate-config.mts",
     "generate:jupyterclient": "tsx ./src/jupyter/client/generate.mts",
     "build": "concurrently \"npm:build:extension\" \"npm:build:tests\" \"npm:typecheck\" --prefixColors=auto",
+    "build:mcp-app": "concurrently \"npm:build:ui --prefix src/mcp-app\" \"npm:build:extension\" --prefixColors=auto",
+    "watch:mcp-app": "concurrently \"npm run build:ui --prefix src/mcp-app -- --watch\" \"npm:watch:extension\" \"tsx scripts/watch-mcp-app-dist.mts\" --prefixColors=auto --names ui,server,sync",
     "build:extension": "tsx esbuild.config.mts",
     "build:tests": "npm run build:extension -- --tests",
     "typecheck": "tsc --noEmit",
@@ -411,6 +413,7 @@
     "pretest:e2e": "npm run build:tests",
     "test:e2e": "scripts/test_e2e.sh",
     "test:e2e:headless": "npm run test:e2e -- --headless",
+    "test:e2e:mcp": "npm run build:mcp-app && npm run build:tests && mocha --require ./out/test/test/test-setup.js --timeout 120000 './out/test/mcp/e2e/*.e2e.test.js'",
     "vscode:prepublish": "npm run package",
     "package": "concurrently \"npm:typecheck:prod\" \"npm:build:extension -- --production\" --prefixColors=auto"
   },

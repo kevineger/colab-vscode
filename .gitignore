@@ -1,9 +1,11 @@
 .env
+.vscode/mcp.json
 .vscode-test/
 *.vsix
 node_modules/
 openapitools.json
 out/
+src/mcp-app/dist/
 src/colab-config.ts
 src/jupyter/client/post-processed-api.yaml
 .worktrees/

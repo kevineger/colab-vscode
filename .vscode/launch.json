@@ -10,6 +10,17 @@
       "preLaunchTask": "Watch Extension"
     },
     {
+      "name": "Debug MCP Server",
+      "type": "node",
+      "request": "attach",
+      "port": 9230,
+      "sourceMaps": true,
+      "outFiles": ["${workspaceFolder}/out/mcp-server.js"],
+      "skipFiles": ["<node_internals>/**"],
+      "preLaunchTask": "Build MCP Server",
+      "restart": true
+    },
+    {
       "name": "Debug Unit Tests",
       "type": "node",
       "request": "launch",
