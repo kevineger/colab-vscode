@@ -83,12 +83,6 @@ export enum Shape {
   // VERYHIGHMEM (2) is deprecated.
 }
 
-enum ColabGapiShape {
-  UNSPECIFIED = 'SHAPE_UNSPECIFIED',
-  STANDARD = 'SHAPE_DEFAULT',
-  HIGHMEM = 'SHAPE_HIGH_MEM',
-}
-
 /** Colab supported auth types. */
 export enum AuthType {
   DFS_EPHEMERAL = 'dfs_ephemeral',
@@ -130,21 +124,6 @@ function normalizeVariant(variant: ColabGapiVariant): Variant {
       return Variant.TPU;
     case ColabGapiVariant.UNSPECIFIED:
       return Variant.DEFAULT;
-  }
-}
-
-/**
- * Normalize the similar but different GAPI representation for the shape.
- *
- * @param shape - the machine shape as represented by the Colab Google API.
- * @returns the normalized machine shape.
- */
-function normalizeShape(shape: ColabGapiShape): Shape {
-  switch (shape) {
-    case ColabGapiShape.HIGHMEM:
-      return Shape.HIGHMEM;
-    default:
-      return Shape.STANDARD;
   }
 }
 
@@ -269,6 +248,8 @@ export const RuntimeProxyInfoSchema = z.object({
   url: z.string(),
 });
 
+export type RuntimeProxyInfo = z.infer<typeof RuntimeProxyInfoSchema>;
+
 export const RuntimeProxyTokenSchema = z
   .object({
     /** Token for the runtime proxy. */
@@ -335,27 +316,25 @@ export type PostAssignmentResponse = z.infer<
 >;
 
 /** The schema of an assignment when listing all. */
-export const ListedAssignmentSchema = z.object({
-  /** The endpoint URL. */
-  endpoint: z.string(),
-  /** The assigned accelerator. */
-  accelerator: z.string().toUpperCase(),
-  /** The variant of the assignment. */
-  variant: z.enum(ColabGapiVariant).transform(normalizeVariant),
-  /** The machine shape. */
-  machineShape: z.enum(ColabGapiShape).transform(normalizeShape),
-  /** Information about the runtime proxy. */
-  runtimeProxyInfo: RuntimeProxyTokenSchema.optional(),
+export const ListedAssignmentSchema = PostAssignmentResponseSchema.required({
+  accelerator: true,
+  endpoint: true,
+  variant: true,
+  machineShape: true,
+}).omit({
+  fit: true,
+  allowedCredentials: true,
+  sub: true,
+  subTier: true,
+  outcome: true,
+  runtimeProxyInfo: true,
 });
 /** An abbreviated, listed assignment in Colab. */
 export type ListedAssignment = z.infer<typeof ListedAssignmentSchema>;
 
 /** The schema of the Colab API's list assignments endpoint. */
 export const ListedAssignmentsSchema = z.object({
-  assignments: z
-    .array(ListedAssignmentSchema)
-    .optional()
-    .transform((assignments) => assignments ?? []),
+  assignments: z.array(ListedAssignmentSchema),
 });
 /** Abbreviated, listed assignments in Colab. */
 export type ListedAssignments = z.infer<typeof ListedAssignmentsSchema>;

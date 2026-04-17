@@ -117,7 +117,6 @@ describe('ConsumptionPoller', () => {
       poller.off(); // Turn off poller to reset first
       clientStub.getConsumptionUserInfo.resetHistory();
       clientStub.getConsumptionUserInfo.callsFake(
-        // eslint-disable-next-line @typescript-eslint/no-empty-function
         async () => new Promise(() => {}),
       );
       poller.on();

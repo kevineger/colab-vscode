@@ -6,11 +6,12 @@
 
 import { GoogleAuth } from 'google-auth-library';
 
-const COLAB_SCOPES = [
-  'https://www.googleapis.com/auth/userinfo.profile',
-  'https://www.googleapis.com/auth/userinfo.email',
-  'https://www.googleapis.com/auth/drive.colab',
-];
+const COLAB_SCOPES: string[] = [
+  'profile',
+  'email',
+  'https://www.googleapis.com/auth/colaboratory',
+  'https://www.googleapis.com/auth/drive.file',
+] as const;
 
 /**
  * Interface for the subset of GoogleAuth used for ADC token retrieval.
@@ -21,13 +22,14 @@ interface GoogleAuthClient {
 }
 
 /**
- * Provides access tokens for authenticating with Google APIs.
+ * Provides access tokens for authenticating with Google APIs using Application
+ * Default Credentials (ADC).
  *
  * Checks for a pre-injected token (via `COLAB_ACCESS_TOKEN` env var) first.
  * Falls back to Application Default Credentials (ADC) when no token is
  * injected.
  */
-export class TokenProvider {
+export class ADCTokenProvider {
   private googleAuth: GoogleAuthClient;
 
   /**

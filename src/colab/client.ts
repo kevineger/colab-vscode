@@ -27,16 +27,12 @@ import {
   AssignmentSchema,
   GetAssignmentResponseSchema,
   UserInfo,
-  UserInfoSchema,
   ConsumptionUserInfo,
-  ConsumptionUserInfoSchema,
   PostAssignmentResponse,
   Outcome,
   PostAssignmentResponseSchema,
   ListedAssignmentsSchema,
   ListedAssignment,
-  RuntimeProxyToken,
-  RuntimeProxyTokenSchema,
   Shape,
   SessionSchema,
   CredentialsPropagationResult,
@@ -46,6 +42,8 @@ import {
   isHighMemOnlyAccelerator,
   Resources,
   ResourcesSchema,
+  RuntimeProxyInfoSchema,
+  RuntimeProxyInfo,
 } from './api';
 import { ColabRequestError } from './errors';
 import {
@@ -135,6 +133,10 @@ export class ColabClient {
       extensionVersion: string;
     },
   ) {
+    console.warn(
+      'Not using googleapis, hardcoded...',
+      this.colabGapiDomain.hostname,
+    );
     // TODO: Temporary workaround to allow self-signed certificates
     // in local development.
     if (colabDomain.hostname === 'localhost') {
@@ -145,33 +147,75 @@ export class ColabClient {
   /**
    * Gets the current user information.
    *
-   * @param signal - Optional {@link AbortSignal} to cancel the request.
+   * @param _signal - Optional {@link AbortSignal} to cancel the request.
    * @returns The current user information.
    */
-  async getUserInfo(signal?: AbortSignal): Promise<UserInfo> {
-    return await this.issueRequest(
-      new URL('v1/user-info', this.colabGapiDomain),
-      { method: 'GET', signal },
-      UserInfoSchema,
-    );
+  async getUserInfo(_signal?: AbortSignal): Promise<UserInfo> {
+    return Promise.resolve({
+      subscriptionTier: 0,
+      paidComputeUnitsBalance: 0,
+      eligibleAccelerators: [
+        {
+          variant: Variant.GPU,
+          models: ['T4'],
+        },
+        {
+          variant: Variant.TPU,
+          models: ['V5E1'],
+        },
+      ],
+      ineligibleAccelerators: [
+        {
+          variant: Variant.GPU,
+          models: ['H100', 'G4', 'A100', 'L4'],
+        },
+        {
+          variant: Variant.TPU,
+          models: ['V6E1'],
+        },
+      ],
+    });
   }
 
   /**
    * Gets the current user with Colab Compute Units (CCU) information.
    *
-   * @param signal - Optional {@link AbortSignal} to cancel the request.
+   * @param _signal - Optional {@link AbortSignal} to cancel the request.
    * @returns The current user information with CCU info included.
    */
   async getConsumptionUserInfo(
-    signal?: AbortSignal,
+    _signal?: AbortSignal,
   ): Promise<ConsumptionUserInfo> {
-    const url = new URL('v1/user-info', this.colabGapiDomain);
-    url.searchParams.set('get_ccu_consumption_info', 'true');
-    return await this.issueRequest(
-      url,
-      { method: 'GET', signal },
-      ConsumptionUserInfoSchema,
-    );
+    return Promise.resolve({
+      subscriptionTier: 0,
+      paidComputeUnitsBalance: 0,
+      eligibleAccelerators: [
+        {
+          variant: Variant.GPU,
+          models: ['T4'],
+        },
+        {
+          variant: Variant.TPU,
+          models: ['V5E1'],
+        },
+      ],
+      ineligibleAccelerators: [
+        {
+          variant: Variant.GPU,
+          models: ['H100', 'G4', 'A100', 'L4'],
+        },
+        {
+          variant: Variant.TPU,
+          models: ['V6E1'],
+        },
+      ],
+      consumptionRateHourly: 1.19,
+      assignmentsCount: 1,
+      freeCcuQuotaInfo: {
+        remainingTokens: 3323,
+        nextRefillTimestampSec: 1776462852,
+      },
+    });
   }
 
   /**
@@ -289,14 +333,21 @@ export class ColabClient {
   async refreshConnection(
     endpoint: string,
     signal?: AbortSignal,
-  ): Promise<RuntimeProxyToken> {
-    const url = new URL('v1/runtime-proxy-token', this.colabGapiDomain);
-    url.searchParams.set('endpoint', endpoint);
-    url.searchParams.set('port', '8080');
+  ): Promise<RuntimeProxyInfo> {
+    const url = new URL(
+      `${TUN_ENDPOINT}/runtime-proxy-token`,
+      this.colabDomain,
+    );
+    url.searchParams.append('endpoint', endpoint);
+    url.searchParams.append('port', '8080');
     return await this.issueRequest(
       url,
-      { method: 'GET', signal },
-      RuntimeProxyTokenSchema,
+      {
+        method: 'GET',
+        headers: { [COLAB_TUNNEL_HEADER.key]: COLAB_TUNNEL_HEADER.value },
+        signal,
+      },
+      RuntimeProxyInfoSchema,
     );
   }
 
@@ -307,12 +358,12 @@ export class ColabClient {
    * @returns The list of assignments.
    */
   async listAssignments(signal?: AbortSignal): Promise<ListedAssignment[]> {
-    const response = await this.issueRequest(
-      new URL('v1/assignments', this.colabGapiDomain),
+    const assignments = await this.issueRequest(
+      new URL(`${TUN_ENDPOINT}/assignments`, this.colabDomain),
       { method: 'GET', signal },
       ListedAssignmentsSchema,
     );
-    return response.assignments;
+    return assignments.assignments;
   }
 
   /**

@@ -6,7 +6,7 @@
 
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import { TokenProvider } from './auth';
+import { ADCTokenProvider } from './auth';
 
 describe('TokenProvider', () => {
   afterEach(() => {
@@ -15,7 +15,7 @@ describe('TokenProvider', () => {
 
   describe('from environment variable', () => {
     it('returns the token from COLAB_ACCESS_TOKEN', async () => {
-      const provider = new TokenProvider('test-token-123');
+      const provider = new ADCTokenProvider('test-token-123');
       const token = await provider.getAccessToken();
       expect(token).to.equal('test-token-123');
     });
@@ -23,7 +23,7 @@ describe('TokenProvider', () => {
 
   describe('from ADC fallback', () => {
     it('throws a descriptive error when no token or ADC is available', async () => {
-      const provider = new TokenProvider(undefined);
+      const provider = new ADCTokenProvider(undefined);
       provider.setGoogleAuthForTesting({
         getAccessToken: sinon.stub().rejects(new Error('ADC not configured')),
       });
@@ -38,7 +38,7 @@ describe('TokenProvider', () => {
     });
 
     it('returns token from ADC when env var is not set', async () => {
-      const provider = new TokenProvider(undefined);
+      const provider = new ADCTokenProvider(undefined);
       provider.setGoogleAuthForTesting({
         getAccessToken: sinon.stub().resolves('adc-token-456'),
       });
