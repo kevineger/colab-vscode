@@ -5,7 +5,8 @@
  */
 
 import { expect } from 'chai';
-import { TokenProvider } from './auth';
+import { registerMcpApp } from '../mcp-app/server/register';
+import { ADCTokenProvider } from './auth';
 import { ConnectionResolver } from './connection';
 import { handleAssignServer } from './tools/assign-server';
 import { handleExecuteHeadless } from './tools/execute-headless';
@@ -29,7 +30,11 @@ describe('MCP Server module surface', () => {
   });
 
   it('exports infrastructure classes', () => {
-    expect(TokenProvider).to.be.a('function');
+    expect(ADCTokenProvider).to.be.a('function');
     expect(ConnectionResolver).to.be.a('function');
+  });
+
+  it('exports MCP App registration function', () => {
+    expect(registerMcpApp).to.be.a('function');
   });
 });

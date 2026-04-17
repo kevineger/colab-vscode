@@ -9,7 +9,7 @@
  * This file is bundled into `out/mcp-server.js` and runs as a stdio
  * process.
  *
- * Creates a {@link TokenProvider} for authentication, a
+ * Creates a {@link ADCTokenProvider} for authentication, a
  * {@link ColabClient} for API access, and a {@link ConnectionResolver}
  * for Jupyter connections, then registers all 8 Colab tools on an MCP
  * server and starts the stdio transport.
@@ -19,7 +19,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { ColabClient } from '../colab/client';
-import { TokenProvider } from './auth';
+import { registerMcpApp } from '../mcp-app/server/register.js';
+import { ADCTokenProvider } from './auth';
 import { ConnectionResolver } from './connection';
 import { handleAssignServer } from './tools/assign-server';
 import { handleExecuteHeadless } from './tools/execute-headless';
@@ -43,7 +44,7 @@ const DEFAULT_COLAB_GAPI_DOMAIN = 'https://colab.pa.googleapis.com';
 async function main(): Promise<void> {
   const env = process.env;
 
-  const tokenProvider = new TokenProvider(env.COLAB_ACCESS_TOKEN);
+  const tokenProvider = new ADCTokenProvider(env.COLAB_ACCESS_TOKEN);
 
   const colabDomain = new URL(env.COLAB_DOMAIN ?? DEFAULT_COLAB_DOMAIN);
   const colabGapiDomain = new URL(
@@ -206,6 +207,9 @@ async function main(): Promise<void> {
     async ({ command }) =>
       handleTerminalExecution({ command }, connectionResolver),
   );
+
+  // MCP App tools and resources (display_cell, get_cell_history, etc.)
+  registerMcpApp(server, connectionResolver);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

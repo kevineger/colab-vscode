@@ -8,11 +8,15 @@ import { Contents, ServerConnection } from '@jupyterlab/services';
 import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { ConnectionResolver } from '../connection';
-import { handleReadFile, ContentsManagerFactory } from './read-file';
+import { ContentsManagerFactory } from '../factories';
+import { handleReadFile } from './read-file';
 
 describe('handleReadFile', () => {
   let resolverStub: sinon.SinonStubbedInstance<ConnectionResolver>;
-  let contentsManagerStub: { get: sinon.SinonStub };
+  let contentsManagerStub: {
+    get: sinon.SinonStub;
+    save: sinon.SinonStub;
+  };
   let factory: ContentsManagerFactory;
 
   beforeEach(() => {
@@ -26,6 +30,7 @@ describe('handleReadFile', () => {
 
     contentsManagerStub = {
       get: sinon.stub(),
+      save: sinon.stub(),
     };
     factory = () => contentsManagerStub;
   });

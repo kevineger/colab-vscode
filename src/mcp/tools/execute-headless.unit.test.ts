@@ -8,10 +8,8 @@ import { KernelMessage, ServerConnection } from '@jupyterlab/services';
 import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { ConnectionResolver } from '../connection';
-import {
-  handleExecuteHeadless,
-  SessionManagerFactory,
-} from './execute-headless';
+import { SessionManagerFactory } from '../factories';
+import { handleExecuteHeadless } from './execute-headless';
 
 describe('handleExecuteHeadless', () => {
   let resolverStub: sinon.SinonStubbedInstance<ConnectionResolver>;
@@ -248,7 +246,6 @@ describe('handleExecuteHeadless', () => {
 
   it('starts session with correct parameters', async () => {
     sessionStub.kernel.requestExecute.callsFake(() => ({
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
       set onIOPub(_: unknown) {},
       done: Promise.resolve(),
     }));

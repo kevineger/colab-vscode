@@ -4,32 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  Contents,
-  ContentsManager,
-  ServerConnection,
-} from '@jupyterlab/services';
 import { ConnectionResolver } from '../connection';
+import {
+  ContentsManagerFactory,
+  defaultContentsManagerFactory,
+} from '../factories';
 import { ToolResult } from './server-status';
-
-/**
- * A factory that creates a contents manager from server connection settings.
- *
- * Used for dependency injection so tests can provide stubs without
- * instantiating a real {@link ContentsManager}.
- */
-export type ContentsManagerFactory = (
-  settings: ServerConnection.ISettings,
-) => Pick<Contents.IManager, 'save'>;
-
-/**
- * The default factory that creates a real {@link ContentsManager}.
- *
- * @param settings - Jupyter server connection settings.
- * @returns A {@link ContentsManager} bound to the given settings.
- */
-const defaultFactory: ContentsManagerFactory = (settings) =>
-  new ContentsManager({ serverSettings: settings });
 
 /**
  * Writes a file to the connected Colab runtime.
@@ -46,7 +26,7 @@ const defaultFactory: ContentsManagerFactory = (settings) =>
 export async function handleWriteFile(
   params: { path: string; content: string },
   resolver: ConnectionResolver,
-  createContentsManager: ContentsManagerFactory = defaultFactory,
+  createContentsManager: ContentsManagerFactory = defaultContentsManagerFactory,
 ): Promise<ToolResult> {
   const { settings } = await resolver.resolve();
   const contentsManager = createContentsManager(settings);

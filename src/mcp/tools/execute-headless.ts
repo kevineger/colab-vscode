@@ -4,36 +4,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  KernelManager,
-  KernelMessage,
-  ServerConnection,
-  SessionManager,
-} from '@jupyterlab/services';
+import { KernelMessage } from '@jupyterlab/services';
 import { ConnectionResolver } from '../connection';
+import {
+  SessionManagerFactory,
+  defaultSessionManagerFactory,
+} from '../factories';
 import { ToolResult } from './server-status';
-
-/**
- * A factory that creates a session manager from server connection settings.
- *
- * Used for dependency injection so tests can provide stubs without
- * instantiating a real {@link SessionManager}.
- */
-export type SessionManagerFactory = (
-  settings: ServerConnection.ISettings,
-) => Pick<SessionManager, 'startNew'>;
-
-/**
- * The default factory that creates a real {@link SessionManager}
- * backed by a real {@link KernelManager}.
- *
- * @param settings - Jupyter server connection settings.
- * @returns A {@link SessionManager} bound to the given settings.
- */
-const defaultFactory: SessionManagerFactory = (settings) => {
-  const kernelManager = new KernelManager({ serverSettings: settings });
-  return new SessionManager({ serverSettings: settings, kernelManager });
-};
 
 /**
  * Executes Python code headlessly on a Colab runtime.
@@ -58,7 +35,7 @@ const defaultFactory: SessionManagerFactory = (settings) => {
 export async function handleExecuteHeadless(
   params: { code: string },
   resolver: ConnectionResolver,
-  createSessionManager: SessionManagerFactory = defaultFactory,
+  createSessionManager: SessionManagerFactory = defaultSessionManagerFactory,
 ): Promise<ToolResult> {
   const { settings } = await resolver.resolve();
   const sessionManager = createSessionManager(settings);

@@ -15,6 +15,30 @@ import {
 } from '../colab/headers';
 
 /**
+ * XSSI prefix pattern prepended by the Colab tunnel proxy to JSON
+ * responses. The prefix is `)]}'` optionally followed by a newline.
+ * Some endpoints include the newline, others don't, so we match
+ * both variants.
+ */
+const XSSI_REGEX = /^\)\]\}'\n?/;
+
+/**
+ * Shape of a Request polyfill object from `@jupyterlab/services`
+ * (via `@lumino/polling`). These objects are not standard `Request`
+ * instances, so we extract their properties explicitly.
+ */
+interface JupyterRequest {
+  /** The fully-qualified request URL. */
+  url: string;
+  /** The HTTP method (GET, POST, etc.). */
+  method: string;
+  /** Headers with an iterable `entries()` method. */
+  headers: { entries(): Iterable<[string, string]> };
+  /** Returns the body as text. */
+  text(): Promise<string>;
+}
+
+/**
  * The result of resolving a Colab runtime connection.
  */
 export interface ResolvedConnection {
@@ -51,7 +75,7 @@ export class ConnectionResolver {
    *
    * @returns The resolved connection containing the endpoint
    * identifier and Jupyter server connection settings.
-   * @throws Error if no active Colab runtime is found.
+   * @throws If no active Colab runtime is found.
    */
   async resolve(): Promise<ResolvedConnection> {
     const assignments = await this.colabClient.listAssignments();
@@ -88,6 +112,9 @@ export class ConnectionResolver {
    * This is a simplified version of `colabProxyWebSocket` from the
    * VS Code extension — it only adds auth headers, without the VS Code
    * specific ephemeral auth handling.
+   *
+   * @param proxyToken - The Colab runtime proxy token.
+   * @returns A WebSocket subclass with injected headers.
    */
   private createProxiedWebSocket(proxyToken: string): typeof WebSocket {
     const colabHeaders: Record<string, string> = {
@@ -119,41 +146,10 @@ export class ConnectionResolver {
 
   private createAuthenticatedFetch(proxyToken: string): FetchFn {
     return async (url, init) => {
-      // @jupyterlab/services passes a Request object (from its own polyfill)
-      // via ServerConnection.handleRequest(). The Request object contains the
-      // URL, method, headers, and body. Extract them for node-fetch.
-      let resolvedUrl: string;
-      let resolvedInit: RequestInit = { ...init };
-
-      if (typeof url !== 'string') {
-        // The Request object is from @jupyterlab/services' polyfill
-        // (via @lumino). Extract URL, method, headers, and body text.
-        const req = url as {
-          url: string;
-          method: string;
-          headers: { entries(): Iterable<[string, string]> };
-          text(): Promise<string>;
-        };
-        resolvedUrl = req.url;
-        resolvedInit.method = req.method;
-
-        // Copy headers from the Request object.
-        const reqHeaders: Record<string, string> = {};
-        for (const [key, value] of req.headers.entries()) {
-          reqHeaders[key] = value;
-        }
-        resolvedInit.headers = reqHeaders;
-
-        // Extract the body as text for POST/PATCH requests.
-        if (req.method !== 'GET' && req.method !== 'HEAD') {
-          const bodyText = await req.text();
-          if (bodyText) {
-            resolvedInit.body = bodyText;
-          }
-        }
-      } else {
-        resolvedUrl = url;
-      }
+      const { resolvedUrl, resolvedInit } = await extractRequestPrimitives(
+        url,
+        init,
+      );
 
       // Inject Colab proxy headers.
       const headers: Record<string, string> = {
@@ -182,19 +178,106 @@ export class ConnectionResolver {
         patchedStatus = 204;
       }
 
-      if (patchedStatus !== undefined) {
-        return new Proxy(response, {
-          get(target, prop) {
-            if (prop === 'status') return patchedStatus;
-            const value = Reflect.get(target, prop) as unknown;
-            return typeof value === 'function'
-              ? (value as Function).bind(target)
-              : value;
-          },
-        }) as typeof response;
-      }
-
-      return response;
+      return createResponseProxy(response, patchedStatus);
     };
   }
+}
+
+/**
+ * Extracts URL, method, headers, and body from a `node-fetch`
+ * {@link RequestInfo} argument.
+ *
+ * `@jupyterlab/services` passes a polyfill `Request` object (from
+ * `@lumino/polling`) rather than a plain string. This function
+ * normalizes both cases into a `{ resolvedUrl, resolvedInit }` pair
+ * suitable for `node-fetch`.
+ *
+ * @param url - The URL or Request polyfill object.
+ * @param init - Optional `RequestInit` overrides.
+ * @returns The resolved URL string and normalized init object.
+ */
+async function extractRequestPrimitives(
+  url: RequestInfo,
+  init?: RequestInit,
+): Promise<{ resolvedUrl: string; resolvedInit: RequestInit }> {
+  const resolvedInit: RequestInit = { ...init };
+
+  if (typeof url === 'string') {
+    return { resolvedUrl: url, resolvedInit };
+  }
+
+  // The Request object is from @jupyterlab/services' polyfill
+  // (via @lumino/polling). Extract URL, method, headers, and body text.
+  const req = url as JupyterRequest;
+  const resolvedUrl = req.url;
+  resolvedInit.method = req.method;
+
+  // Copy headers from the Request object.
+  const reqHeaders: Record<string, string> = {};
+  for (const [key, value] of req.headers.entries()) {
+    reqHeaders[key] = value;
+  }
+  resolvedInit.headers = reqHeaders;
+
+  // Extract the body as text for POST/PATCH requests.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const bodyText = await req.text();
+    if (bodyText) {
+      resolvedInit.body = bodyText;
+    }
+  }
+
+  return { resolvedUrl, resolvedInit };
+}
+
+/**
+ * Wraps a `node-fetch` {@link Response} in a `Proxy` that:
+ *
+ * 1. Strips the {@link XSSI_PREFIX} from `.text()` and `.json()`
+ * so `@jupyterlab/services` can parse Colab tunnel responses.
+ * 2. Optionally patches the HTTP status code (Colab's tunnel
+ * normalizes many responses to 200 OK).
+ *
+ * @param response - The original `node-fetch` response.
+ * @param patchedStatus - If provided, overrides the response
+ * status.
+ * @returns A proxied response with XSSI stripping and optional
+ * status patching.
+ */
+export function createResponseProxy(
+  response: Response,
+  patchedStatus?: number,
+): Response {
+  // Cache the cleaned body text so it survives multiple reads.
+  // node-fetch body streams can only be consumed once, but
+  // @jupyterlab/services may call both .text() and .json() or
+  // call .text() from an error handler after .json() already read.
+  let cachedBody: string | null = null;
+
+  async function getBody(): Promise<string> {
+    if (cachedBody === null) {
+      const raw = await response.text();
+      cachedBody = raw.replace(XSSI_REGEX, '');
+    }
+    return cachedBody;
+  }
+
+  return new Proxy(response, {
+    get(target, prop, receiver): unknown {
+      if (prop === 'status' && patchedStatus !== undefined) {
+        return patchedStatus;
+      }
+      if (prop === 'text') {
+        return () => getBody();
+      }
+      if (prop === 'json') {
+        return async () => JSON.parse(await getBody()) as unknown;
+      }
+      const value: unknown = Reflect.get(target, prop, receiver);
+      if (typeof value === 'function') {
+        return (value as (...args: unknown[]) => unknown).bind(target);
+      }
+      return value;
+    },
+  });
 }
