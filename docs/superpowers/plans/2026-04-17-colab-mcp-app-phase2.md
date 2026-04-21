@@ -1,6 +1,6 @@
 # Colab MCP App — Phase 2 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Status: COMPLETED.** Phase 2 was implemented on branch `keger/mcp-app-phase1` (same branch as Phase 1). All renderers delivered; streaming was deferred due to MCP Apps spec limitations (`notifications/progress` only carries `number` + `string`, not structured data). The task-by-task steps below reflect the original plan — the actual implementation required additional work (kernel preamble, CSP constraints, vega-interpreter). See the design spec for the authoritative architecture.
 
 **Goal:** Add rich rendering (Markdown, KaTeX, Plotly, Vega-Lite) and streaming cell output to the Colab MCP App.
 
